@@ -1,15 +1,20 @@
 import "dotenv/config";
 import express from "express";
+import mongoose from "mongoose";
 import cors from "cors";
 import session from "express-session";
+import MongoStore from "connect-mongo";
 import Hello from "./Hello";
 import Lab5 from "./Lab5/index";
-import db from "./Kambaz/Database";
 import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
 import EnrollmentRoutes from "./Kambaz/Enrollments/routes";
+const CONNECTION_STRING =
+  process.env.DATABASE_CONNECTION_STRING ||
+  "mongodb://127.0.0.1:27017/kambaz";
+await mongoose.connect(CONNECTION_STRING);
 const app = express();
 // order matters here, cors then session then json
 app.use(cors({
@@ -20,6 +25,11 @@ const sessionOptions: session.SessionOptions = {
   secret: process.env.SESSION_SECRET || "kambaz",
   resave: false,
   saveUninitialized: false,
+  // sessions go in mongo too so restarting the server doesnt sign everyone out
+  store: MongoStore.create({
+    mongoUrl: CONNECTION_STRING,
+    collectionName: "sessions",
+  }),
 };
 // render is https so it needs these
 if (process.env.SERVER_ENV !== "development") {
@@ -33,9 +43,9 @@ app.use(session(sessionOptions));
 app.use(express.json());
 Lab5(app);
 Hello(app);
-UserRoutes(app, db);
-CourseRoutes(app, db);
-ModuleRoutes(app, db);
-AssignmentRoutes(app, db);
-EnrollmentRoutes(app, db);
+UserRoutes(app);
+CourseRoutes(app);
+ModuleRoutes(app);
+AssignmentRoutes(app);
+EnrollmentRoutes(app);
 app.listen(process.env.PORT || 4000);

@@ -1,20 +1,18 @@
+import model from "./model";
 import { v4 as uuidv4 } from "uuid";
-export default function AssignmentsDao(db) {
+export default function AssignmentsDao() {
   const findAssignmentsForCourse = (courseId) =>
-    db.assignments.filter((assignment) => assignment.course === courseId);
+    model.find({ course: courseId });
   const createAssignment = (assignment) => {
     const created = { ...assignment, _id: uuidv4() };
-    db.assignments = [...db.assignments, created];
-    return created;
+    return model.create(created);
   };
-  const updateAssignment = (assignmentId, updates) => {
-    const assignment = db.assignments.find((item) => item._id === assignmentId);
-    Object.assign(assignment, updates);
-    return assignment;
+  const updateAssignment = async (assignmentId, updates) => {
+    await model.updateOne({ _id: assignmentId }, { $set: updates });
+    return model.findById(assignmentId);
   };
-  const deleteAssignment = (assignmentId) => {
-    db.assignments = db.assignments.filter((item) => item._id !== assignmentId);
-  };
+  const deleteAssignment = (assignmentId) =>
+    model.deleteOne({ _id: assignmentId });
   return {
     findAssignmentsForCourse,
     createAssignment,

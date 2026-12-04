@@ -1,27 +1,29 @@
 import UsersDao from "./dao";
-export default function UserRoutes(app, db) {
-  const dao = UsersDao(db);
-  const signin = (req, res) => {
+export default function UserRoutes(app) {
+  const dao = UsersDao();
+  const signin = async (req, res) => {
     const { username, password } = req.body;
-    const currentUser = dao.findUserByCredentials(username, password);
-    if (currentUser) {
-      req.session["currentUser"] = currentUser;
-      res.json(currentUser);
-    } else {
+    const currentUser = await dao.findUserByCredentials(username, password);
+    if (!currentUser) {
       res.status(401).json({ message: "Unable to login. Try again later." });
-    }
-  };
-  const signup = (req, res) => {
-    const user = dao.findUserByUsername(req.body.username);
-    if (user) {
-      res.status(400).json({ message: "Username already in use" });
       return;
     }
-    const currentUser = dao.createUser(req.body);
     req.session["currentUser"] = currentUser;
     res.json(currentUser);
   };
-  const profile = (req, res) => {
+  const signup = async (req, res) => {
+    const existing = await dao.findUserByUsername(req.body.username);
+    if (existing) {
+      res.status(400).json({ message: "Username already taken" });
+      return;
+    }
+    // signup only gives you student or faculty, anything else ends up a student
+    const role = req.body.role === "FACULTY" ? "FACULTY" : "STUDENT";
+    const currentUser = await dao.createUser({ ...req.body, role });
+    req.session["currentUser"] = currentUser;
+    res.json(currentUser);
+  };
+  const profile = async (req, res) => {
     const currentUser = req.session["currentUser"];
     if (!currentUser) {
       res.sendStatus(401);
@@ -29,15 +31,15 @@ export default function UserRoutes(app, db) {
     }
     res.json(currentUser);
   };
-  const signout = (req, res) => {
+  const signout = async (req, res) => {
     req.session.destroy();
     res.sendStatus(200);
   };
-  const updateUser = (req, res) => {
+  const updateUser = async (req, res) => {
     const userId = req.params.userId;
-    const userUpdates = { ...dao.findUserById(userId), ...req.body };
-    dao.updateUser(userId, userUpdates);
-    const updatedUser = dao.findUserById(userId);
+    const userUpdates = req.body;
+    await dao.updateUser(userId, userUpdates);
+    const updatedUser = await dao.findUserById(userId);
     const currentUser = req.session["currentUser"];
     // only when its me, faculty can edit other people too
     if (currentUser && currentUser._id === userId) {
@@ -45,21 +47,13 @@ export default function UserRoutes(app, db) {
     }
     res.json(updatedUser);
   };
-  const findUsersForCourse = (req, res) => {
-    const courseId = req.params.courseId;
-    const people = dao.findUsersForCourse(courseId);
-    const safePeople = people.map((person) => {
-      return { ...person, password: undefined };
-    });
-    res.json(safePeople);
+  const createUser = async (req, res) => {
+    const user = await dao.createUser(req.body);
+    res.json(user);
   };
-  const createUser = (req, res) => {
-    const newUser = dao.createUser(req.body);
-    res.json(newUser);
-  };
-  const deleteUser = (req, res) => {
+  const deleteUser = async (req, res) => {
     const userId = req.params.userId;
-    dao.deleteUser(userId);
+    await dao.deleteUser(userId);
     res.sendStatus(200);
   };
   app.post("/api/users/signup", signup);
@@ -67,7 +61,6 @@ export default function UserRoutes(app, db) {
   app.post("/api/users/signout", signout);
   app.get("/api/users/profile", profile);
   app.put("/api/users/:userId", updateUser);
-  app.get("/api/courses/:courseId/users", findUsersForCourse);
   app.post("/api/users", createUser);
   app.delete("/api/users/:userId", deleteUser);
 }
