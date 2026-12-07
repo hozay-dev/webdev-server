@@ -36,13 +36,26 @@ export default function UserRoutes(app) {
     res.sendStatus(200);
   };
   const updateUser = async (req, res) => {
+    const currentUser = req.session["currentUser"];
+    if (!currentUser) {
+      res.sendStatus(401);
+      return;
+    }
     const userId = req.params.userId;
     const userUpdates = req.body;
+    const instructor = ["FACULTY", "TA", "ADMIN"].includes(currentUser.role);
+    if (currentUser._id !== userId && !instructor) {
+      res.sendStatus(403);
+      return;
+    }
+    // students cant make themselves faculty from the profile page
+    if (!instructor) {
+      delete userUpdates.role;
+    }
     await dao.updateUser(userId, userUpdates);
     const updatedUser = await dao.findUserById(userId);
-    const currentUser = req.session["currentUser"];
     // only when its me, faculty can edit other people too
-    if (currentUser && currentUser._id === userId) {
+    if (currentUser._id === userId) {
       req.session["currentUser"] = updatedUser;
     }
     res.json(updatedUser);

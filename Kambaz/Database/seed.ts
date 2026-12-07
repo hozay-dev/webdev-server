@@ -6,6 +6,7 @@ import courseModel from "../Courses/model";
 import moduleModel from "../Modules/model";
 import assignmentModel from "../Assignments/model";
 import enrollmentModel from "../Enrollments/model";
+import seedPazza from "../Pazza/seed";
 
 const CONNECTION_STRING =
   process.env.DATABASE_CONNECTION_STRING ||
@@ -32,7 +33,7 @@ await moduleModel.insertMany(db.modules);
 await assignmentModel.insertMany(db.assignments);
 await enrollmentModel.insertMany(db.enrollments);
 
-// pazza seed goes here
+await seedPazza();
 
 // quizzes seed goes here
 
