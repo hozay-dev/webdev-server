@@ -7,6 +7,8 @@ import moduleModel from "../Modules/model";
 import assignmentModel from "../Assignments/model";
 import enrollmentModel from "../Enrollments/model";
 import seedPazza from "../Pazza/seed";
+import seedQuizzes from "../Quizzes/seed";
+import quizModel from "../Quizzes/model";
 
 const CONNECTION_STRING =
   process.env.DATABASE_CONNECTION_STRING ||
@@ -35,7 +37,7 @@ await enrollmentModel.insertMany(db.enrollments);
 
 await seedPazza();
 
-// quizzes seed goes here
+await seedQuizzes();
 
 console.log("database:", mongoose.connection.name);
 console.log("users", await userModel.countDocuments());
@@ -43,4 +45,5 @@ console.log("courses", await courseModel.countDocuments());
 console.log("modules", await moduleModel.countDocuments());
 console.log("assignments", await assignmentModel.countDocuments());
 console.log("enrollments", await enrollmentModel.countDocuments());
+console.log("quizzes", await quizModel.countDocuments());
 await mongoose.disconnect();
