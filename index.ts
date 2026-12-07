@@ -32,6 +32,8 @@ const sessionOptions: session.SessionOptions = {
   store: MongoStore.create({
     mongoUrl: CONNECTION_STRING,
     collectionName: "sessions",
+    // without this the session gets written again on every request, and one that ends right after a signout errors because its gone
+    touchAfter: 24 * 3600,
   }),
 };
 // render is https so it needs these
