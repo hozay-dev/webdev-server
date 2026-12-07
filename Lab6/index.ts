@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { v4 as uuidv4 } from "uuid";
 import model from "./model";
 export default function Lab6(app) {
-  app.get("/api/lab6/status", (req, res) => {
+  app.get("/lab6/status", (req, res) => {
     res.json({
       mongo: mongoose.connection.readyState === 1,
       database: mongoose.connection.name,
@@ -34,9 +34,9 @@ export default function Lab6(app) {
     const status = await model.deleteOne({ _id: req.params.id });
     res.json(status);
   };
-  app.get("/api/lab6/todos", findTodos);
-  app.get("/api/lab6/todos/:id", findTodoById);
-  app.post("/api/lab6/todos", createTodo);
-  app.put("/api/lab6/todos/:id", updateTodo);
-  app.delete("/api/lab6/todos/:id", deleteTodo);
+  app.get("/lab6/todos", findTodos);
+  app.get("/lab6/todos/:id", findTodoById);
+  app.post("/lab6/todos", createTodo);
+  app.put("/lab6/todos/:id", updateTodo);
+  app.delete("/lab6/todos/:id", deleteTodo);
 }
